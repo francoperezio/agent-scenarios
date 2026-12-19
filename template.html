@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="{{LANG}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TAB}}</title>
+<meta name="description" content="{{DESCRIPTION}}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout: fixed index on the left, scenario in two columns (steps + chat mock-up), progress bar at the
+   bottom. One dark, flat theme with 1 px borders. */
+:root{
+  color-scheme:dark;
+  --bg:#151719; --surface:#1E2226; --raised:#292D31; --line:#383D42;
+  --ink:#F1EFEB; --muted:#B8BDC3; --steel:#9AA0A6; --mineral:#E6E2DA; --amber:#D99A52;
+  --body:"Inter",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--muted);font:1rem/1.625 var(--body);font-optical-sizing:auto;-webkit-font-smoothing:antialiased;display:grid;grid-template-columns:256px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+h1,h2,h3,.big{color:var(--ink);font-weight:600;text-wrap:balance;margin:0}
+h1{font-size:clamp(2.375rem,1.6rem + 3.2vw,4rem);line-height:1.1;letter-spacing:-.035em}
+h2{font-size:clamp(1.75rem,1.3rem + 1.9vw,2.25rem);line-height:1.15;letter-spacing:-.03em}
+h3{font-size:1rem;line-height:1.3;letter-spacing:-.01em}
+.big{font-size:clamp(2.25rem,1.5rem + 3.4vw,3.75rem);line-height:1.1;letter-spacing:-.035em;max-width:16ch}
+p{margin:0} b{color:var(--ink);font-weight:600}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--muted);outline-offset:2px}
+
+nav{grid-row:1/3;border-right:1px solid var(--line);overflow-y:auto;padding:24px 14px;display:flex;flex-direction:column;gap:22px}
+.fp{color:var(--ink);font-weight:600;letter-spacing:-.02em;padding:0 10px 2px;flex:none}
+.grp{display:flex;flex-direction:column;gap:1px}
+.grp>span{font:400 .8125rem/1.3 var(--mono);color:var(--steel);padding:0 10px 8px}
+nav button{background:none;border:0;border-radius:8px;text-align:left;padding:7px 10px;font-size:.92rem;line-height:1.3;color:var(--muted)}
+nav button:hover{color:var(--ink)}
+nav button[aria-current="true"]{background:var(--raised);color:var(--ink);font-weight:500}
+
+main{overflow-y:auto;padding:clamp(20px,4vw,56px);min-width:0}
+main.luz{background:radial-gradient(60% 50% at 78% 100%,color-mix(in srgb,var(--amber) 16%,transparent),transparent 70%)}
+.wrap{max-width:80rem;display:flex;flex-direction:column;gap:24px}
+.eyebrow{font:400 .8125rem/1.3 var(--mono);color:var(--steel)}
+.lead{font-size:1.125rem;max-width:60ch}
+.note{font-size:.875rem;color:var(--steel);max-width:72ch}
+
+footer{grid-column:2;display:flex;align-items:center;gap:12px;padding:12px clamp(20px,4vw,56px);border-top:1px solid var(--line)}
+footer button{border:1px solid var(--steel);background:none;border-radius:8px;padding:9px 18px;font-weight:500;color:var(--ink)}
+footer button.go{background:var(--mineral);color:var(--bg);border-color:var(--mineral)}
+footer button:disabled{opacity:.35;cursor:default}
+#pos{font:.8125rem var(--mono);color:var(--steel);margin-right:auto}
+
+/* levels: told apart by shape */
+.lv{display:inline-block;font:500 .8125rem/1 var(--mono);padding:5px 8px;border-radius:4px;white-space:nowrap;border:1px solid var(--line);color:var(--muted)}
+.lv.notify{border-color:var(--steel);color:var(--ink)}
+.lv.ask{background:var(--mineral);border-color:var(--mineral);color:var(--bg)}
+.lv.never{border-style:dashed;border-color:var(--steel);color:var(--steel);text-decoration:line-through}
+
+.sheet{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:clamp(16px,2.4vw,28px)}
+dl.facts{display:grid;grid-template-columns:minmax(120px,220px) minmax(0,1fr);gap:16px 24px;margin:0}
+dl.facts dt{font:400 .8125rem/1.9 var(--mono);color:var(--steel)}
+dl.facts dd{margin:0;max-width:62ch;color:var(--ink)}
+.tscroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.94rem}
+th{font:400 .8125rem/1.3 var(--mono);color:var(--steel);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child,td.num+td{color:var(--ink)}
+tr:last-child td{border-bottom:0}
+td.num{font:.8125rem/1.9 var(--mono);color:var(--steel);font-variant-numeric:tabular-nums;width:1%}
+.tools{display:block;font:.8125rem/1.5 var(--mono);color:var(--steel);margin-top:3px}
+.legend{display:flex;flex-wrap:wrap;gap:10px 24px;font-size:.9rem}
+.legend span{display:flex;align-items:center;gap:10px}
+
+.scn{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:24px;align-items:start}
+.steps{display:flex;flex-direction:column;gap:4px;list-style:none;margin:0;padding:0}
+.steps li{display:grid;grid-template-columns:26px 70px minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:11px 12px;border-radius:8px;border:1px solid transparent;transition:opacity .2s}
+.steps li.later{opacity:.4}
+.steps li.now{background:var(--surface);border-color:var(--line);box-shadow:inset 2px 0 0 var(--mineral)}
+.steps .n{font:.8125rem var(--mono);color:var(--steel)}
+.steps .who{font-weight:500;font-size:.9rem;color:var(--steel)}
+.steps .who.p{color:var(--ink)}
+.steps .what{color:var(--ink)}
+.steps .see{grid-column:3/5;font-size:.875rem}
+.ends{border-left:1px solid var(--steel);padding-left:16px;max-width:62ch}
+.vars{display:flex;flex-direction:column;gap:10px}
+
+.phone{position:sticky;top:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px;min-height:440px}
+.phone header{display:flex;justify-content:space-between;font:.8125rem var(--mono);color:var(--steel);padding-bottom:12px;border-bottom:1px solid var(--line)}
+.chat{display:flex;flex-direction:column;gap:8px;font-size:.9rem;line-height:1.45}
+.b{max-width:88%;padding:8px 12px;border-radius:12px;color:var(--ink)}
+.b.p{align-self:flex-end;background:var(--raised);border-bottom-right-radius:4px}
+.b.p.act{background:none;border:1px dashed var(--steel);color:var(--muted);font:.8125rem var(--mono)}
+.b.a{align-self:flex-start;border:1px solid var(--line);border-bottom-left-radius:4px}
+.b.warn{border-color:var(--steel)}
+.st{align-self:flex-start;font:.8125rem var(--mono);color:var(--steel);padding:4px 2px}
+.st::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--steel);margin-right:8px;animation:pulse 1.1s infinite}
+@keyframes pulse{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.st::before{animation:none}.steps li{transition:none}}
+.card{align-self:stretch;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--raised);display:flex;flex-direction:column;gap:9px;color:var(--ink)}
+.card.ask{border-color:var(--steel)}
+.card dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0;font-size:.875rem}
+.card dt{color:var(--muted)} .card dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.card .src{font:.8125rem var(--mono);color:var(--steel)}
+.card .link{text-decoration:underline;text-underline-offset:3px;font-size:.875rem}
+.card .btns{display:flex;gap:6px;flex-wrap:wrap}
+.card .btns span{border:1px solid var(--steel);border-radius:8px;padding:5px 12px;font-size:.84rem;font-weight:500}
+.card .btns span:first-child{background:var(--mineral);color:var(--bg);border-color:var(--mineral)}
+.card ul{margin:0;padding-left:16px;font-size:.875rem}
+.tree{display:grid;grid-template-columns:5fr 3fr 2fr;grid-template-rows:34px 22px;gap:3px;font:.72rem var(--mono)}
+.tree i{font-style:normal;border-radius:4px;padding:3px 6px;background:var(--steel);color:var(--bg)}
+.tree i:nth-child(1){grid-row:1/3;background:var(--mineral)}
+.tree i:nth-child(3){opacity:.75}.tree i:nth-child(4){opacity:.55;grid-column:2/4}
+
+ul.plain{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px;max-width:68ch;color:var(--ink)}
+ol.agenda{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px;max-width:60ch}
+
+@media (max-width:900px){
+  body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+  nav{grid-row:auto;flex-direction:row;align-items:center;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:10px 20px;gap:16px}
+  .fp{white-space:nowrap;padding:0}
+  .grp{flex-direction:row;align-items:center;flex:none}
+  .grp>span{padding:0 6px 0 0;white-space:nowrap}
+  nav button{white-space:nowrap}
+  footer{grid-column:1}
+  .scn{grid-template-columns:minmax(0,1fr)}
+  .phone{position:static;min-height:0}
+  dl.facts{grid-template-columns:minmax(0,1fr);gap:2px}
+  dl.facts dd{margin-bottom:12px}
+  .steps li{grid-template-columns:22px minmax(0,1fr) auto}
+  .steps .who{grid-column:2}.steps .what{grid-column:2/4}.steps .see{grid-column:2/4}
+}
+
+/* ---- Livelier colour and motion ---- */
+:root{--amber:#F5A742;--teal:#3FD6B8;--blue:#6FB6FF;--coral:#FF7D6E;--petrol:#1E6672;--ease:cubic-bezier(.2,.8,.2,1)}
+body::before{content:"";position:fixed;right:-12vw;bottom:-28vh;width:70vw;height:70vh;pointer-events:none;
+  background:radial-gradient(closest-side,color-mix(in srgb,var(--amber) 26%,transparent),transparent);animation:drift 16s ease-in-out infinite alternate}
+body::after{content:"";position:fixed;left:-18vw;top:-30vh;width:60vw;height:60vh;pointer-events:none;
+  background:radial-gradient(closest-side,color-mix(in srgb,var(--teal) 13%,transparent),transparent);animation:drift 22s ease-in-out infinite alternate-reverse}
+nav,main,footer{position:relative;z-index:1}
+main.luz{background:none}
+@keyframes drift{to{transform:translate(-9vw,-7vh) scale(1.18)}}
+
+.eyebrow{color:var(--amber)}
+.lv.auto{border-color:color-mix(in srgb,var(--teal) 55%,transparent);color:var(--teal);background:color-mix(in srgb,var(--teal) 12%,transparent)}
+.lv.notify{border-color:color-mix(in srgb,var(--blue) 55%,transparent);color:var(--blue);background:color-mix(in srgb,var(--blue) 12%,transparent)}
+.lv.ask{background:var(--amber);border-color:var(--amber);color:var(--bg)}
+.lv.never{border:1px dashed var(--coral);color:var(--coral);background:color-mix(in srgb,var(--coral) 10%,transparent);text-decoration:none}
+nav button{transition:color .2s,background .2s,transform .2s var(--ease)}
+nav button:hover{transform:translateX(3px)}
+nav button[aria-current="true"]{box-shadow:inset 2px 0 0 var(--amber)}
+footer button{transition:transform .15s var(--ease),background .2s,border-color .2s}
+footer button:hover:not(:disabled){transform:translateY(-1px)}
+footer button:active:not(:disabled){transform:scale(.96)}
+#bar{position:absolute;left:0;top:-1px;height:2px;width:0;background:linear-gradient(90deg,var(--teal),var(--amber));box-shadow:0 0 14px var(--amber);transition:width .6s var(--ease)}
+
+.steps li.later{opacity:.66}
+.steps .see{color:var(--muted)}
+.steps li.now{box-shadow:inset 2px 0 0 var(--amber);animation:now .5s var(--ease)}
+.steps .who.p{color:var(--teal)}
+@keyframes now{from{transform:translateX(-10px);background:color-mix(in srgb,var(--amber) 22%,var(--surface))}}
+.b.p{background:var(--petrol)}
+.b.warn{border-color:color-mix(in srgb,var(--coral) 70%,transparent)}
+.card.ask{border-color:var(--amber);animation:ask 2.2s ease-in-out infinite}
+@keyframes ask{50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--amber) 22%,transparent),0 0 26px color-mix(in srgb,var(--amber) 28%,transparent)}}
+.card .btns span:first-child{background:var(--amber);border-color:var(--amber)}
+.card .link{color:var(--blue)}
+.tree i:nth-child(1){background:var(--teal)}.tree i:nth-child(2){background:var(--blue);opacity:1}
+.tree i:nth-child(3){background:var(--amber);opacity:1}.tree i:nth-child(4){background:var(--coral);opacity:1}
+.st{background:linear-gradient(90deg,var(--steel) 35%,var(--ink) 50%,var(--steel) 65%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shim 1.6s linear infinite}
+.st::before{background:var(--teal);box-shadow:0 0 10px var(--teal)}
+@keyframes shim{from{background-position:120% 0}to{background-position:-130% 0}}
+
+/* entering a view: blocks rise in cascade and the title comes in word by word */
+main.enter .wrap>*{animation:rise .7s var(--ease) both}
+main.enter .scn>*{animation:rise .7s var(--ease) .2s both}
+main.enter tr{animation:rise .5s var(--ease) both}
+main.enter ul.plain li,main.enter ol.agenda li,main.enter .legend span{animation:rise .5s var(--ease) .25s both}
+main.enter .wrap>*:nth-child(1){animation-delay:0ms}main.enter .wrap>*:nth-child(2){animation-delay:80ms}main.enter .wrap>*:nth-child(3){animation-delay:160ms}main.enter .wrap>*:nth-child(4){animation-delay:240ms}main.enter .wrap>*:nth-child(5){animation-delay:320ms}main.enter .wrap>*:nth-child(6){animation-delay:400ms}main.enter .wrap>*:nth-child(7){animation-delay:480ms}main.enter .wrap>*:nth-child(8){animation-delay:560ms} main.enter tr:nth-child(1){animation-delay:155ms}main.enter tr:nth-child(2){animation-delay:190ms}main.enter tr:nth-child(3){animation-delay:225ms}main.enter tr:nth-child(4){animation-delay:260ms}main.enter tr:nth-child(5){animation-delay:295ms}main.enter tr:nth-child(6){animation-delay:330ms}main.enter tr:nth-child(7){animation-delay:365ms}main.enter tr:nth-child(8){animation-delay:400ms}main.enter tr:nth-child(9){animation-delay:435ms}main.enter tr:nth-child(10){animation-delay:470ms}main.enter tr:nth-child(11){animation-delay:505ms}main.enter tr:nth-child(12){animation-delay:540ms}
+.w{display:inline-block}
+main.enter .w{animation:word .8s var(--ease) both;animation-delay:calc(var(--k)*55ms)}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+@keyframes word{from{opacity:0;transform:translateY(.5em) rotate(3deg);filter:blur(6px)}}
+/* each new chat piece pops in from its side */
+.pop{animation:pop .5s var(--ease) both;transform-origin:0 100%}
+.b.p.pop{transform-origin:100% 100%}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.86)}60%{transform:translateY(-2px) scale(1.02)}}
+.card.pop dl>*,.card.pop li,.card.pop .btns span{animation:rise .45s var(--ease) .18s both}
+.card.pop .tree i{animation:grow .7s var(--ease) .15s both;transform-origin:0 50%}
+@keyframes grow{from{transform:scaleX(0);opacity:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---- Compact scenario: one line per step and the chat as a dense side bar.
+   "Shows" appears only on the current step; earlier steps are already in the chat. ---- */
+.wrap:has(>.scn){gap:14px}
+.scn{grid-template-columns:minmax(0,1fr) 312px;gap:20px}
+.steps{gap:1px}
+.steps li{padding:5px 10px;font-size:.9rem;line-height:1.4}
+.steps li:not(.now) .see{display:none}
+.steps .see{font-size:.8125rem}
+.steps .lv{font-size:.72rem;padding:3px 6px}
+/* why each agent row exists: the tools it calls in that step */
+.steps .call{grid-column:3/5;font:.7rem/1.3 var(--mono);color:var(--steel);margin-top:-4px}
+@media (max-width:900px){.steps .call{grid-column:2/4}}
+.ends{font-size:.9rem}
+.phone{padding:12px;gap:8px;min-height:300px}
+.phone header{padding-bottom:8px;font-size:.72rem}
+.chat{gap:6px;font-size:.8125rem;line-height:1.4;max-height:calc(100vh - 340px);overflow-y:auto;scrollbar-width:thin}
+.b{padding:5px 10px;border-radius:10px}
+.st{font-size:.72rem;padding:2px}
+.card{padding:10px;gap:6px;border-radius:10px}
+.card dl,.card ul,.card .link{font-size:.78rem}
+.card dl{gap:1px 10px}
+.card .src{font-size:.7rem}
+.card .btns span{padding:3px 9px;font-size:.75rem;border-radius:6px}
+@media (min-width:901px){.steps li{grid-template-columns:20px 56px minmax(0,1fr) auto;gap:8px}}
+@media (max-width:900px){.scn{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<nav id="nav"></nav>
+<main id="main" tabindex="-1"></main>
+<footer>
+  <i id="bar"></i><span id="pos"></span>
+  <button id="prev" type="button"></button>
+  <button id="next" type="button" class="go"></button>
+</footer>
+<script>
+/* Template: it carries no agent data and no fixed language. build.mjs replaces the line below with the
+   reviewed data file, the derived values and the labels (D.L). Every string from the data goes through esc(). */
+const D = /*DATA*/null;
+const E = D.scenarios, L = D.L;
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const lv = l => l ? `<span class="lv ${l}">${esc(L.levels[l])}</span>` : '';
+const table = (ths, rows) => `<div class="sheet tscroll"><table>
+     <tr>${ths.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>${rows.join('')}</table></div>`;
+
+/* ---------- Views ---------- */
+const V = [
+ {id:'home', g:'', n:L.home, html:()=>`
+   <p class="eyebrow">${esc(L.eyebrow)}</p>
+   <h1>${esc(D.title)}</h1>
+   <p class="lead">${esc(D.subtitle)}</p>
+   <div class="sheet"><h3>${esc(L.contents)}</h3><br>
+   <ol class="agenda">
+     <li><b>${esc(L.tools)}.</b> ${esc(D.agendaTools)}</li>
+     <li><b>${esc(L.useCases)}.</b> ${esc(D.agendaCases)}</li>
+   </ol></div>
+   <p class="note">${esc(D.notice)} ${esc(L.arrows)}</p>`},
+
+ {id:'tools', g:`1 · ${L.tools}`, n:L.list, html:()=>`
+   <p class="eyebrow">1 · ${esc(L.tools)}</p><h2>${esc(D.listTitle)}</h2>
+   <div class="legend">${['auto','notify','ask','never'].map(l=>`<span>${lv(l)} ${esc(L.legend[l])}</span>`).join('')}</div>
+   ${D.map.map(g=>`<div class="sheet"><h3>${esc(g.group)}</h3><div class="tscroll"><table>
+     <tr><th>#</th>${L.mapTh.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>
+     ${g.rows.map(r=>`<tr><td class="num">${r.n}</td><td>${esc(r.t)}<span class="tools">${esc(r.small)}</span></td><td>${esc(r.undo)}</td><td>${esc(r.affects)}</td><td>${lv(r.level)}</td></tr>`).join('')}
+   </table></div></div>`).join('')}
+   <p class="note">${esc(D.mapNote)}</p>`},
+
+ ...E.map((e,k)=>({id:e.id, g:`2 · ${L.useCases}`, n:`${k+1}. ${e.t}`, e})),
+
+ D.queries.length && {id:'queries', g:`2 · ${L.useCases}`, n:L.queries, html:()=>`
+   <p class="eyebrow">2 · ${esc(L.useCases)}</p><h2>${esc(L.queries)}</h2>
+   <p class="lead">${esc(D.queriesText)}</p>
+   ${table(D.queriesTh, D.queries.map(c=>`
+     <tr><td>${esc(c.request)}</td><td class="num">${c.n}</td><td>${esc(c.shows)}</td></tr>`))}`},
+
+ {id:'what-if', g:`2 · ${L.useCases}`, n:L.whatIf, html:()=>`
+   <p class="eyebrow">2 · ${esc(L.useCases)}</p><h2>${esc(L.whatIfTitle)}</h2>
+   <p class="lead">${esc(L.whatIfLead)}</p>
+   ${table(L.whatIfTh, D.whatifs.map(y=>`
+     <tr><td>${esc(y.if)}${y.example?` <span class="tools">${esc(y.example)}</span>`:''}</td><td>${y.never?lv('never')+' ':''}${esc(y.does)}</td></tr>`))}`},
+
+].filter(Boolean);
+
+/* ---------- State and render ---------- */
+let i = 0, step = 0;
+const main = document.getElementById('main'), nav = document.getElementById('nav');
+nav.setAttribute('aria-label', L.navLabel);
+document.getElementById('prev').textContent = L.prev;
+document.getElementById('next').textContent = L.next;
+
+/* chat piece of a step: {st} passing status · {m} message · {act} the person's gesture · {card} card */
+function piece(s){
+  const c = s.chat;
+  if(c.st) return `<div class="st">${esc(c.st)}</div>`;
+  if(c.act) return `<div class="b p act">${esc(c.act)}</div>`;
+  if(c.card){ const k=c.card; return `<div class="card${k.ask?' ask':''}"><b>${esc(k.h)}</b>
+    ${k.text?`<span>${esc(k.text)}</span>`:''}
+    ${k.rows?`<dl>${k.rows.map(r=>`<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>`:''}
+    ${k.tree?`<div class="tree">${k.tree.map(x=>`<i>${esc(x)}</i>`).join('')}</div>`:''}
+    ${k.list?`<ul>${k.list.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+    ${k.link?`<span class="link">${esc(k.link)}</span>`:''}
+    ${k.src?`<span class="src">${esc(k.src)}</span>`:''}
+    ${k.btns?`<div class="btns">${k.btns.map(b=>`<span>${esc(b)}</span>`).join('')}</div>`:''}</div>`; }
+  return c.m ? `<div class="b ${s.p?'p':'a'}${c.warn?' warn':''}">${esc(c.m)}</div>` : '';
+}
+
+function scenario(e, k){
+  const chat = e.steps.slice(0, step+1).filter((s,j)=>!s.chat.st || j===step).map(piece).join('');
+  return `<p class="eyebrow">2 · ${esc(L.useCases)} · ${k} ${esc(L.of)} ${E.length} · ${esc(L.happy)}</p>
+  <h2>${esc(e.t)}</h2><p class="lead">${esc(e.situation)}</p>
+  <div class="scn"><div class="wrap" style="gap:18px">
+    <ol class="steps">${e.steps.map((s,j)=>`<li class="${j===step?'now':j>step?'later':''}">
+      <span class="n">${j+1}</span><span class="who ${s.p?'p':'a'}">${esc(s.p?D.person:L.agent)}</span>
+      <span class="what">${esc(s.what)}</span>${lv(s.level)}
+      ${s.p?'':`<span class="call">${esc(s.calls?L.calls+' '+s.calls:L.noTool)}</span>`}
+      ${s.shows?`<span class="see">${esc(L.shows)} ${esc(s.shows)}</span>`:''}</li>`).join('')}</ol>
+    <p class="ends"><b>${esc(D.doneLabel)}</b> ${esc(e.done)}</p>
+  </div>
+  <aside class="phone" aria-label="${esc(L.chatLabel)}"><header><span>${esc(L.chatTitle)}</span><span>${esc(L.step)} ${step+1} ${esc(L.of)} ${e.steps.length}</span></header>
+    <div class="chat" aria-live="polite">${chat}</div></aside></div>`;
+}
+
+function render(enter){
+  const v = V[i];
+  main.className = enter ? 'enter' : '';
+  main.innerHTML = `<div class="wrap">${v.e ? scenario(v.e, E.indexOf(v.e)+1) : v.html()}</div>`;
+  if(enter) main.querySelectorAll('h1,h2,.big').forEach(h=>{ h.innerHTML = h.textContent.split(' ').map((w,k)=>`<span class="w" style="--k:${k}">${esc(w)}</span>`).join(' '); });
+  const ch = main.querySelector('.chat'); ch?.lastElementChild?.classList.add('pop'); if (ch) ch.scrollTop = ch.scrollHeight;
+  const e_ = v.e; document.getElementById('bar').style.width = (100*(i + (e_ ? step/(e_.steps.length-1||1) : 0))/(V.length-1)).toFixed(1)+'%';
+  let g = null, h = D.brand ? `<div class="fp">${esc(D.brand)}</div>` : '';
+  V.forEach((x,j)=>{ if(x.g!==g){ h += (g!==null?'</div>':'') + `<div class="grp">${x.g?`<span>${esc(x.g)}</span>`:''}`; g=x.g; }
+    h += `<button type="button" data-j="${j}" aria-current="${j===i}">${esc(x.n)}</button>`; });
+  nav.innerHTML = h + '</div>';
+  nav.querySelector('[aria-current="true"]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  document.getElementById('pos').textContent = v.e ? `${cap(L.step)} ${step+1} ${L.of} ${v.e.steps.length}` : `${i+1} ${L.of} ${V.length}`;
+  document.getElementById('prev').disabled = i===0 && step===0;
+  document.getElementById('next').disabled = i===V.length-1;
+  if(location.hash.slice(1)!==v.id) history.replaceState(null,'','#'+v.id);
+}
+function go(j, s=0){ i = Math.max(0, Math.min(V.length-1, j)); step = s; render(true); main.scrollTop = 0; }
+function next(){ const e=V[i].e; if(e && step<e.steps.length-1){ step++; render(); } else if(i<V.length-1) go(i+1); }
+function prev(){ if(V[i].e && step>0){ step--; render(); } else if(i>0){ const p=V[i-1].e; go(i-1, p?p.steps.length-1:0); } }
+
+nav.addEventListener('click', ev=>{ const b=ev.target.closest('button'); if(b) go(+b.dataset.j); });
+document.getElementById('next').addEventListener('click', next);
+document.getElementById('prev').addEventListener('click', prev);
+addEventListener('keydown', ev=>{
+  if(ev.target.closest?.('button')&&(ev.key===' '||ev.key==='Enter')) return; // the button already clicks itself
+  if(ev.key==='ArrowRight'||ev.key===' '||ev.key==='PageDown'){ ev.preventDefault(); next(); }
+  if(ev.key==='ArrowLeft'||ev.key==='PageUp'){ ev.preventDefault(); prev(); }
+});
+addEventListener('hashchange', ()=>{ const j=V.findIndex(x=>x.id===location.hash.slice(1)); if(j>=0 && j!==i) go(j); });
+
+const j0 = V.findIndex(x=>x.id===location.hash.slice(1));
+i = j0>=0 ? j0 : 0;
+render(true);
+</script>
+</body>
+</html>

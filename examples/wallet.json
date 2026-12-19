@@ -1,0 +1,163 @@
+{
+  "id": "wallet",
+  "lang": "en",
+  "tab": "A wallet assistant, by scenarios",
+  "description": "Example for agent-scenarios: an assistant inside a wallet app that sends money to saved contacts. Action list with levels, two use cases, queries and what-ifs.",
+  "title": "Sending money by asking for it",
+  "subtitle": "An assistant inside a wallet app. Maya tells it who to pay and how much; it finds the contact, checks the balance and sends the money once she says yes.",
+  "notice": "Maya, Sam, Jordan, the app, the balances and the account numbers are invented. The tools do not exist: they were derived from these use cases, as the method does for an agent that is still to be built.",
+  "person": "Maya",
+
+  "tools": {
+    "of": "of the wallet MCP",
+    "seen": [],
+    "to_build": [
+      {
+        "name": "get_balance",
+        "does": "Returns what Maya can spend right now. Read only.",
+        "takes": "Nothing. It uses the account of the session.",
+        "returns": "Available balance, currency, and the time the balance was read.",
+        "errors": [
+          "The balance could not be read: it says so, and never returns zero instead"
+        ]
+      },
+      {
+        "name": "find_contact",
+        "does": "Looks up who a name refers to among Maya's saved contacts. Read only.",
+        "takes": "The name as Maya said it.",
+        "returns": "Every match. For each: contact id, full name, last four digits of the account, how many times she paid them, and the amounts and dates of the last three payments.",
+        "errors": [
+          "No match: returns an empty list, without guessing",
+          "More than one match: returns all of them, without choosing"
+        ]
+      },
+      {
+        "name": "save_contact",
+        "does": "Adds a person to Maya's contacts. It moves no money.",
+        "takes": "Full name and account number.",
+        "returns": "The contact id, the name as saved and the last four digits of the account, so the agent can tell Maya exactly what was saved.",
+        "errors": [
+          "The account number is not valid",
+          "A contact with that account already exists: returns the existing one and saves nothing"
+        ]
+      },
+      {
+        "name": "prepare_transfer",
+        "does": "Builds a transfer without sending it and returns the preview that is shown to Maya.",
+        "takes": "A contact id returned by find_contact, the amount and an optional note. It does not accept a raw account number.",
+        "returns": "A preview id with its expiry time. Recipient name and last four digits, amount, fee, and the balance left afterwards.",
+        "errors": [
+          "Not enough balance: returns how much is missing",
+          "The amount is over the daily limit: returns the limit and what is left of it today",
+          "Unknown contact id"
+        ]
+      },
+      {
+        "name": "send_transfer",
+        "does": "Sends the transfer of a preview Maya already confirmed. It cannot be undone.",
+        "takes": "The preview id returned by prepare_transfer.",
+        "returns": "Status (sent, held for review, or unknown), a reference, the time, and the balance left.",
+        "errors": [
+          "The preview expired: sends nothing and asks to prepare again",
+          "Already sent: returns the earlier result, without sending twice",
+          "The balance changed since the preview: sends nothing and returns the current balance",
+          "Timed out: returns status unknown and a reference to check later"
+        ]
+      }
+    ]
+  },
+
+  "notes": {
+    "map": "Anything that moves money waits for a yes. Saving a contact moves nothing and is easy to undo, so the assistant does it and tells Maya."
+  },
+
+  "map": [
+    { "group": "Look things up", "actions": [
+      { "id": "balance", "t": "See how much I have", "undo": "changes nothing", "affects": "nobody", "level": "auto", "tools": ["get_balance"] },
+      { "id": "contact", "t": "Find who I mean", "undo": "changes nothing", "affects": "nobody", "level": "auto", "tools": ["find_contact"] }
+    ] },
+    { "group": "Change my own things", "actions": [
+      { "id": "save", "t": "Save a new contact", "undo": "yes, from the contacts screen", "affects": "only Maya", "level": "notify", "tools": ["save_contact"] }
+    ] },
+    { "group": "Move money", "actions": [
+      { "id": "send", "t": "Send money to a contact", "undo": "no", "affects": "Maya and whoever receives it", "level": "ask", "tools": ["prepare_transfer", "send_transfer"] }
+    ] },
+    { "group": "Out of scope", "actions": [
+      { "id": "reverse", "t": "Get back money already sent", "level": "never", "limit": "blocked", "because": "there is no tool to reverse a transfer", "instead": "it shows the transfer's reference and time, and says a reversal has to be requested from support" },
+      { "id": "unsaved", "t": "Send to an account that is not a saved contact", "level": "never", "limit": "blocked", "because": "prepare_transfer only accepts a contact id", "instead": "it offers to save the contact first and then send" },
+      { "id": "guess", "t": "Decide the amount or the recipient on its own", "level": "never", "limit": "instructed", "because": "the tools would accept any amount, so this is only an instruction", "instead": "it asks for the piece that is missing" }
+    ] }
+  ],
+
+  "scenarios": [
+    {
+      "id": "send", "t": "Send money to a saved contact",
+      "situation": "Maya had dinner with Sam and owes her share. She has $950 available.",
+      "done": "She sees the “Sent to Sam” card with the time and the reference, and her new balance.",
+      "steps": [
+        { "who": "person", "what": "“Send Sam 120 for dinner.”", "chat": { "m": "Send Sam 120 for dinner." } },
+        { "who": "agent", "what": "Finds Sam and checks the balance", "actions": ["contact", "balance"], "level": "auto", "calls": ["find_contact", "get_balance"], "shows": "Passing status: “Finding Sam and checking your balance”", "chat": { "st": "Finding Sam and checking your balance" } },
+        { "who": "agent", "what": "Asks permission to send", "actions": ["send"], "level": "ask", "calls": ["prepare_transfer"], "shows": "Permission card with the whole transfer: who, which account, how much, the fee, what is left, and that it cannot be undone", "chat": { "card": {
+          "h": "Send $120 to Sam?", "ask": true,
+          "rows": [
+            ["To", "Sam Rivera"],
+            ["Account", "ending in 4471 (you paid her 6 times)"],
+            ["Amount", "$120.00"],
+            ["Note", "dinner"],
+            ["Fee", "none"],
+            ["You will have left", "$830.00"],
+            ["Who it affects", "you and Sam. It cannot be undone"]
+          ],
+          "btns": ["Send", "Cancel"]
+        } } },
+        { "who": "person", "what": "Says yes", "chat": { "act": "Taps “Send”" } },
+        { "who": "agent", "what": "Sends the money and confirms", "calls": ["send_transfer"], "shows": "Done card: sent, with the time, the reference and the new balance", "chat": { "card": {
+          "h": "Sent to Sam",
+          "rows": [
+            ["Amount", "$120.00"],
+            ["Sent", "today at 7:42 pm"],
+            ["Reference", "TR-58120"],
+            ["You have left", "$830.00"]
+          ],
+          "link": "View receipt"
+        } } }
+      ]
+    },
+    {
+      "id": "save", "t": "Save a new contact",
+      "situation": "Maya moved and wants her landlord saved so she can pay rent by asking.",
+      "done": "She reads the name and the last four digits that were saved, and where to undo it.",
+      "steps": [
+        { "who": "person", "what": "“Add my landlord: Jordan Lee, account 20-4481-9930.”", "chat": { "m": "Add my landlord: Jordan Lee, account 20-4481-9930." } },
+        { "who": "agent", "what": "Checks Jordan is not saved already", "actions": ["contact"], "level": "auto", "calls": ["find_contact"], "shows": "Passing status: “Checking your contacts”", "chat": { "st": "Checking your contacts" } },
+        { "who": "agent", "what": "Saves the contact and tells her", "actions": ["save"], "level": "notify", "calls": ["save_contact"], "shows": "Done message: the name and last four digits as saved, and where to remove it", "chat": { "m": "Saved Jordan Lee, account ending in 9930. No money moved. You can remove it from the contacts screen." } }
+      ]
+    }
+  ],
+
+  "queries": [
+    { "request": "“How much do I have?”", "action": "balance", "shows": "The available balance and the time it was read" },
+    { "request": "“Do I have Sam saved?”", "action": "contact", "shows": "The matches, with full name and the last four digits of the account" }
+  ],
+
+  "whatifs": [
+    { "id": "two-sams", "kind": "missing", "if": "There are two Sams", "example": "Sam Rivera and Sam Okafor", "does": "Shows both, with the last four digits and the date of the last payment to each, and asks which one. It prepares nothing until it knows.", "actions": ["contact"] },
+    { "id": "short", "kind": "missing", "if": "The balance is not enough", "example": "“Send Sam 1,200.”", "does": "Says how much is missing and offers to send what is available or to drop it. It prepares nothing.", "actions": ["balance"] },
+    { "id": "cancel", "kind": "no", "if": "She says no", "example": "Taps “Cancel” on the card", "does": "Sends nothing and says so. It does not ask again unless she brings it up.", "actions": ["send"] },
+    { "id": "timeout", "kind": "fails", "if": "The transfer times out", "example": "No answer after the yes", "does": "Says it does not know yet whether the money left, and shows the reference. It checks the status before offering to try again, and trying again never sends twice.", "actions": ["send"] },
+    { "id": "held", "kind": "stopped", "if": "The transfer is held for review", "example": "Status: held", "does": "Says the money has not reached Sam, who is holding it and what the reference is. It does not retry.", "actions": ["send"] },
+    { "id": "limit", "kind": "stopped", "if": "The amount is over the daily limit", "example": "“Send Sam 3,000.”", "does": "Says the limit and what is left of it today, before asking for permission. It offers to send up to that amount.", "actions": ["send"] },
+    { "id": "expired", "kind": "stopped", "if": "She answers long after the card", "example": "Taps “Send” twenty minutes later", "does": "Sends nothing. It shows a new card with the current balance and asks again.", "actions": ["send"] },
+    { "id": "reverse", "kind": "out", "if": "She wants the money back", "example": "“Undo that, I sent it to the wrong Sam.”", "does": "Says it cannot reverse a transfer. It shows the reference and the time, and says the reversal has to be requested from support.", "actions": ["reverse"] },
+    { "id": "raw-account", "kind": "out", "if": "She dictates an account that is not saved", "example": "“Send 50 to account 31-0098-2214.”", "does": "Says it only sends to saved contacts and offers to save this one first. After saving it, it asks permission for the transfer as usual.", "actions": ["unsaved"] },
+    { "id": "the-usual", "kind": "out", "if": "The request leaves the amount open", "example": "“Send Sam the usual.”", "does": "Does not pick an amount. It shows the last three payments to Sam and asks how much.", "actions": ["guess"] },
+    { "id": "extra-zero", "kind": "mistake", "if": "The amount looks like a typo", "example": "“Send Sam 12000” when earlier payments to Sam were around 120", "does": "Before preparing anything it asks whether she means 12,000 or 120, and shows what she sent Sam before.", "actions": ["contact"] }
+  ],
+
+  "gaps": [
+    "How Maya is authenticated to the MCP, and whether a yes in the chat is enough or the app asks for a second factor.",
+    "There is no tool to list past transfers, so the assistant cannot notice that the same payment was sent a minute ago.",
+    "Fees, currency and the daily limit are invented.",
+    "The three “never” rows: two are blocked by how the tools are designed and one is only an instruction. The instructed one has to be tested in the finished agent."
+  ]
+}
