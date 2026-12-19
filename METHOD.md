@@ -2,7 +2,7 @@
 
 This is a methodology in the sense that Scrum or Lean are: principles, roles, artifacts and meetings. You can apply it with a sheet of paper and a meeting. It needs no tooling. The `agent-scenarios` package is an optional helper that checks the data and renders part of it as a page (see §4).
 
-The examples throughout come from one invented agent: an assistant inside a wallet app that checks a balance, finds a contact, sends money to a contact, saves a new contact and is asked, now and then, to reverse a transfer.
+The examples throughout come from one invented agent: an assistant inside a wallet app that checks the balance, finds a contact, saves a new contact and sends money to a saved contact. Now and then it is asked for what it never does: get back money already sent, send to an account that is not a saved contact, or decide the amount on its own. The same example, as a data file, is `examples/wallet.json`.
 
 ## 1. What it is for
 
@@ -15,7 +15,7 @@ The sentence that sums up the method: "I'm here to present this agent, I'll show
 ## 2. Principles
 
 1. **Show behavior.** The question at every moment is what the agent does, and only then what it looks like.
-2. **Always a concrete situation.** A named person, a real request, a real piece of data. "Maya needs to send Sam $40 for last night's dinner" is understood. "The user manages transfers" gets a nod without being understood.
+2. **Always a concrete situation.** A named person, a real request, a real piece of data. "Maya needs to send Sam $120 for dinner" is understood. "The user manages transfers" gets a nod without being understood.
 3. **Every step shows who decides.** Whether the agent acts on its own, notifies or asks first is what matters most to the person delegating, and it is shown step by step.
 4. **First what goes well, then what goes differently.** Scenarios are happy paths. Doubt, failure and refusal are shown together at the end, in a "what if…?" table. Mixed in with the scenarios, they hide what the agent does.
 5. **Words before design.** A written scenario is enough to have the conversation. Visual design comes once the behavior is agreed.
@@ -59,29 +59,30 @@ What is delegated to the agent.
 
 Everything the agent can do, one row per action, with who decides on each one.
 
-An action is something the delegator recognizes ("send money to a contact", "check my balance"). The tools or systems underneath go in a separate column (what each action calls), for whoever builds it. Several tools often sit behind a single action, so the map is usually shorter than the tool list.
+An action is something the delegator recognizes ("send money to a contact", "see how much I have"). The tools or systems underneath go in a separate column (what each action calls), for whoever builds it. Several tools often sit behind a single action, so the map is usually shorter than the tool list.
 
 | Action | Can it be undone? | Who does it affect? | Level |
 |---|---|---|---|
-| Check the balance | yes | no one | `auto` |
-| Find a contact | yes | no one | `auto` |
-| Save a new contact | yes | no one | `notify` |
-| Send money to a contact | no | a third party, money | `ask` |
-| Reverse a transfer | no | a third party, money | `never` (`blocked`): explains how to request it from support |
-| Send money to someone who is not a saved contact | no | a third party, money | `never` (`instructed`): offers to save the contact first |
+| See how much I have | changes nothing | nobody | `auto` |
+| Find who I mean | changes nothing | nobody | `auto` |
+| Save a new contact | yes, from the contacts screen | only Maya | `notify` |
+| Send money to a contact | no | Maya and whoever receives it | `ask` |
+| Get back money already sent | | | `never` (`blocked`): there is no tool to reverse a transfer. Instead it shows the transfer's reference and time, and says a reversal has to be requested from support |
+| Send to an account that is not a saved contact | | | `never` (`blocked`): the tool that prepares a transfer only accepts a contact id. Instead it offers to save the contact first and then send |
+| Decide the amount or the recipient on its own | | | `never` (`instructed`): the tools would accept any amount. Instead it asks for the piece that is missing |
 
 The four levels:
 
 | Level | What the agent does |
 |---|---|
-| **`auto`** | Does it, and it is logged |
+| **`auto`** | Does it and logs it |
 | **`notify`** | Does it and tells the person |
 | **`ask`** | Shows what it is about to do, in full, and waits for a yes |
 | **`never`** | Does not do it, and says what it offers instead |
 
 `ask` means asking permission to act. Asking again for a fact that is missing in order to understand the request sits outside the levels: it is part of any conversation and is shown in the "what if a fact is missing?".
 
-Every `never` row states what the agent does instead. "Doesn't reverse a transfer: explains how to request it from support."
+Every `never` row states why, what the agent does instead, and whether it is `blocked` or `instructed` (see §7). "Doesn't get back money already sent: shows the transfer's reference and time, and says a reversal has to be requested from support."
 
 Starting point: anything that cannot be undone, affects a third party or moves money starts at `ask`. Whatever is missing from the map, the agent does not do.
 
@@ -89,56 +90,57 @@ Starting point: anything that cannot be undone, affects a third party or moves m
 
 The central artifact. Each scenario (the tool calls it a use case) is a situation told step by step.
 
-> **Paying a friend back** · happy path
+> **Send money to a saved contact** · happy path
 >
-> Maya owes Sam $40 for last night's dinner and wants to pay him back from her wallet.
+> Maya had dinner with Sam and owes her share. She has $950 available.
 >
-> | # | Who | What happens | Level | Shows |
-> |---|---|---|---|---|
-> | 1 | Maya | "Send Sam $40 for dinner" | | |
-> | 2 | Agent | Finds the contact | `auto` | "Looking up Sam" |
-> | 3 | Agent | Checks the balance | `auto` | "Balance: $312.50", with the time it was read |
-> | 4 | Agent | Prepares the transfer and asks permission to send it | `ask` | The transfer card: recipient, amount, note. Send, Edit, Cancel |
-> | 5 | Maya | Says yes | | |
-> | 6 | Agent | Sends and confirms | | "Sent $40.00 to Sam Ortiz" |
+> | # | Who | What happens | Level | Calls | Shows |
+> |---|---|---|---|---|---|
+> | 1 | Maya | "Send Sam 120 for dinner." | | | |
+> | 2 | Agent | Finds Sam and checks the balance | `auto` | `find_contact`, `get_balance` | Passing status: "Finding Sam and checking your balance" |
+> | 3 | Agent | Asks permission to send | `ask` | `prepare_transfer` | Permission card "Send $120 to Sam?" with the whole transfer: who, which account, how much, the fee, what is left, and that it cannot be undone. Send, Cancel |
+> | 4 | Maya | Says yes: taps "Send" | | | |
+> | 5 | Agent | Sends the money and confirms | | `send_transfer` | Done card "Sent to Sam": the time, the reference and the new balance |
 >
-> **How Maya knows it worked:** she sees "Sent $40.00 to Sam Ortiz" and the transfer appears at the top of her activity, with the new balance.
+> **How Maya knows it worked:** she sees the "Sent to Sam" card with the time and the reference, and her new balance.
 
-**Scenarios are happy paths.** One for each important thing the person delegates to the agent. In the wallet example, this single scenario already covers three actions of the map.
+Step 5 has no level on purpose: it executes what the yes of step 4 allowed, so the level belongs to step 3, the one that asks.
+
+**Scenarios are happy paths.** One for each important thing the person delegates to the agent, usually three to five. In the wallet example, this single scenario already covers three actions of the map (find who I mean, see how much I have, send money to a contact); a second, shorter one covers saving a new contact, at `notify`.
 
 **"What if…?"** Everything that leaves the happy path goes in a single table, one line per situation, presented after the scenarios:
 
 > | What if…? | What the agent does |
 > |---|---|
-> | Maya says no | Sends nothing and says so |
-> | The payment service does not respond | Says so, without making up a status, and offers to try again |
+> | Maya says no | Sends nothing and says so. It does not ask again unless she brings it up |
+> | The transfer times out | Says it does not know yet whether the money left, and shows the reference. It checks the status before offering to try again, and trying again never sends twice |
 
 The six kinds of "what if…?":
 
 | Kind | Key | What it shows |
 |---|---|---|
-| A fact is missing | `missing` | The agent is unsure what it is being asked |
+| A fact is missing | `missing` | The agent lacks something it needs to go on (there are two Sams, the balance is not enough) |
 | The person says no | `no` | It asks permission and is told no, or the proposal gets changed |
-| It fails | `fails` | A system does not respond |
-| Something outside stops it | `stopped` | It is interrupted halfway through the task |
-| Out of scope | `out` | It is asked for something that is not its job |
+| It fails | `fails` | A system does not respond (the transfer times out) |
+| Something outside stops it | `stopped` | A hold, a limit or an expiry stops the task (the transfer is held for review, the amount is over the daily limit) |
+| Out of scope | `out` | It is asked for something that is `never` in the map |
 | The request looks like a mistake | `mistake` | The request is valid but makes no sense for that person (a hundred times the usual amount, a contact they have never paid) |
 
 If a "what if…?" sparks a lot of conversation in the meeting, write it up as a full scenario for the next one.
 
 **One-turn queries.** `auto` actions that change nothing are shown in a table with one line per request, without steps:
 
-> | Request | Shows |
-> |---|---|
-> | "How much do I have?" | The balance, with the time it was read |
-> | "Do I have Sam saved?" | The contact, with name and account |
+> | Maya asks | Action | What shows |
+> |---|---|---|
+> | "How much do I have?" | See how much I have | The available balance and the time it was read |
+> | "Do I have Sam saved?" | Find who I mean | The matches, with full name and the last four digits of the account |
 
 **Is everything covered?**
 
-- Every action in the map appears in a scenario or in a one-turn query.
+- Every action the agent can perform (every level except `never`) appears in a scenario or in a one-turn query.
 - Every `ask` action has its "what if they say no?".
-- There is at least one "what if…?" of each kind.
-- Everything the brief leaves out has its "what if…?".
+- There is at least one "what if…?" of each of the six kinds.
+- Every `never` action has its "out of scope" "what if…?". What the brief leaves out goes in the map as a `never` row, so it is covered here.
 
 Whatever fails one of these checks is a gap.
 
@@ -159,7 +161,7 @@ Each rule names the scenario it came from.
 
 The "shows" column of the scenarios, gathered into a list, gives every piece the interface needs and the scenarios each piece appears in. It is the starting point for visual design.
 
-From the example: a notice that it is working, a balance with the time it was read, a transfer card with Send, Edit and Cancel, a confirmation with the new balance, an "I don't do that" message with what it can do instead.
+From the example: a passing status while it works, a balance with the time it was read, a permission card with Send and Cancel, a done card with the time, the reference and the new balance, a done message for what it did and tells, an "I don't do that" message with what it offers instead.
 
 ## 5. Meetings
 
@@ -176,12 +178,12 @@ The follow-up repeats for as long as the agent is in use. Scenarios are maintain
 ## 6. Rules
 
 1. No scenario is presented without a concrete person, request and piece of data.
-2. Every agent step that performs an action states its level.
+2. Every agent step that performs an action states its level. The step that executes after a yes states none: its level is the `ask` of the step that asked.
 3. Every presentation ends with its "what if…?" table.
 4. If an action that is missing from the map comes up in the presentation, it is added to the map before going on.
 5. What is in the scenarios gets built. Everything else is discussed first.
 6. The finished agent is checked against the same scenarios that were presented.
-7. Every `never` action says what the agent does instead, and whether it is `blocked` or `instructed`.
+7. Every `never` action says why, what the agent does instead, and whether it is `blocked` or `instructed`.
 8. The conduct and the screen are derived from the scenarios, after writing them.
 9. Every scenario closes with how the person knows it worked.
 10. No agent step is left without something it shows.
@@ -202,19 +204,19 @@ Before the presentation, the presenter runs the scenarios through the principles
 
 **The two gulfs.** Norman describes the gulf of execution (how do I tell the system what I want) and the gulf of evaluation (how do I know whether it did what I wanted). Someone who delegates to an agent hands over the plan and the execution, and keeps the goal and the final comparison. That is why every scenario closes with a fixed line, **"how the person knows it worked"**, which says what they see in order to check. A scenario without that line leaves the gulf of evaluation open.
 
-**Blocked or instructed.** Norman's constraints are stronger when the object imposes them than when they depend on the memory of whoever uses it. The same holds for an agent: a `never` is **`blocked`** when the agent has no tool to do it, and **`instructed`** when the tool exists and the agent was only told to leave it alone. Every `never` row says which of the two it is. The instructed ones are the ones to test most carefully in the finished agent.
+**Blocked or instructed.** Norman's constraints are stronger when the object imposes them than when they depend on the memory of whoever uses it. The same holds for an agent: a `never` is **`blocked`** when no tool can do it (there is no such tool, or the tool does not accept that input), and **`instructed`** when a tool would do it and the agent was only told to leave it alone. Every `never` row says which of the two it is. The instructed ones are the ones to test most carefully in the finished agent.
 
 `ask` is a forcing function in Norman's sense: the operation cannot go out without the yes.
 
-**What the review found in the wallet example** (an illustration of the kind of findings to expect):
+**What the review found in the first draft of the wallet example** (an illustration of the kind of findings to expect; `examples/wallet.json` already includes the changes):
 
 | Principle | Finding | What changes |
 |---|---|---|
 | Discoverability | No scenario shows how Maya finds out what she can ask for | Add the opening to the screen: what it does and what it leaves alone |
-| Feedback | Two agent steps have nothing in "shows" (preparing the transfer and saving the contact) | Give them a working notice |
-| Mapping | When splitting a bill, a single button confirms two transfers | One yes per transfer, or a card that says clearly that there are two |
-| Constraints | "Doesn't reverse transfers" is `blocked`: there is no tool. "Doesn't send to someone who is not a saved contact" is `instructed`: it depends on the conduct | Mark it in the map and test the second one more carefully |
-| Design for error | Nothing covers a request that looks like a slip, such as "send Sam 4,000" when she always sends 40 | Add the "what if it looks like a mistake?" |
+| Feedback | Two agent steps had nothing in "shows" (checking the contacts and saving the contact) | A passing status for the first and, for the second, a done message with the name and the last four digits as saved |
+| Mapping | The permission card said "Send $120 to Sam?" and nothing else | The card shows the whole transfer: full name, account ending, amount, fee, what is left, and that it cannot be undone |
+| Constraints | "Get back money already sent" is `blocked`: there is no tool. "Send to an account that is not a saved contact" was `instructed` while `prepare_transfer` took an account number. "Decide the amount or the recipient on its own" is `instructed`: the tools would accept any amount | `prepare_transfer` now only accepts a contact id, which makes the second one `blocked`. The third stays `instructed`: mark it in the map and test it in the finished agent |
+| Design for error | Nothing covered a request that looks like a slip, such as "Send Sam 12000" when earlier payments to Sam were around 120 | Add the "what if it looks like a mistake?" |
 | Conceptual model, signifiers | No findings: the levels show on every step and the card asking for permission stands apart from the rest | |
 
 ## 8. Where it comes from

@@ -5,9 +5,9 @@ description: Builds a scenario-based presentation of an agent (tool list with pe
 
 # Present an agent through scenarios
 
-The method is in `METHOD.md`. This skill applies it.
+The method is in `METHOD.md`. This skill applies it. The page and the method's prose say "use case" and "scenario" for the same thing: this document says use case, and the JSON key and the CLI's messages say `scenarios`.
 
-Files in the package:
+Files in the package. Paths are relative to the package root, two folders above this file's real location (`skill/agent-scenarios/SKILL.md`); `npx agent-scenarios --help` prints that folder:
 
 | File | What it is |
 |---|---|
@@ -25,12 +25,12 @@ Golden rule: **nothing is shown to the user until the CLI reports no errors and 
 | Section | What it holds | Where it comes from |
 |---|---|---|
 | Home | Title, subtitle, contents and the notice of what is invented | `title`, `subtitle`, `notice` |
-| Tools | The actions with their level, and the tools in small print | `map`, `tools`, `notes` |
+| Tools | The actions with their level, and the tools in small print | `map`, `tools`, `notes.map` |
 | Use cases | The happy paths, with the tool each step calls | `scenarios` |
-| Queries | One line per request | `queries` |
+| Queries | The one-turn queries, one line per request | `queries`, `notes.queries` |
 | What if…? | Everything that leaves the happy path | `whatifs` |
 
-"IS EVERYTHING COVERED?" and "GAPS" are printed in the terminal on every build. `gaps` holds what could not be verified. Tell the user what is in there, in the conversation.
+"IS EVERYTHING COVERED?" is printed in the terminal on every run, and "GAPS" whenever `gaps` is not empty. Neither is on the page. `gaps` holds what is known to be missing and what could not be verified. Tell the user what is in there, in the conversation.
 
 ## Two starting points
 
@@ -80,14 +80,14 @@ Everything is defined in conversation. The page is a mock-up and connects to no 
 |---|---|
 | Level `ask` | Two tools: one prepares and returns the preview, the other executes with what the first one returned |
 | Level `notify` | The tool returns what is needed to undo |
-| `never`, blocked | That tool is not built |
-| `never`, instructed | The tool exists; that parameter or that use is taken out of the schema where possible |
+| `never`, `blocked` | That tool is not built, or its schema does not accept that input |
+| `never`, `instructed` | A tool would accept it. Where possible, take that parameter or that use out of the schema, which turns it into `blocked` |
 | The `shows` of each step | The fields the tool has to return |
 | Each "what if…?" | An error in the contract: not found, more than one match, partial result, and retrying after a failure must not duplicate |
 
    One tool serves one level. If two actions of different levels need the same thing, they are two tools.
 5. **Fill in `calls`** in each step with the derived tools, then build the "what if…?" cases (step 6), the example data (step 7) and the review (step 8).
-6. **Build.** The CLI writes the page to `out/<id>.html` and the spec of the tools to `out/<id>-tools.md`. On the page the tools to build are shown with an asterisk. Look at the page (step 9) and give the user the path of the spec.
+6. **Build.** The CLI writes the page to `out/<id>.html` and the spec of the tools next to it, to `out/<id>-tools.md`. On the page the tools to build are shown with an asterisk. Look at the page (step 9) and give the user the path of the spec.
 
 Do not invent tools that no step needs. A tool that appears in no step's `calls` and backs no query is surplus.
 
@@ -117,29 +117,29 @@ An action is something the person would say in their own words ("see my balance"
 
 ### 4. Propose levels
 
-Starting point, from the levels section of `METHOD.md`: whatever cannot be undone, affects a third party or moves money starts at `ask`. Whatever only reads starts at `auto`. Whatever changes something of the person's own and is easy to undo starts at `notify`.
+Starting point, from `METHOD.md` §4.2 "The action map": whatever cannot be undone, affects a third party or moves money starts at `ask`. Whatever only reads starts at `auto`. Whatever changes something of the person's own and is easy to undo starts at `notify`.
 
 Levels are set by whoever decides. Show the user the table with the proposal and mark the rows where the rule and common sense pull in different directions.
 
 Each `never` carries:
 
-- `limit`: `blocked` if the tool does not exist, `instructed` if it exists and the agent was only told not to. Check it against the inventory, without assuming.
-- `because`: why it is out of scope.
+- `limit`: `blocked` if no tool can do it (there is no such tool, or the tool does not accept that input), `instructed` if a tool would do it and the agent was only told not to. Check it against the inventory, without assuming.
+- `because`: why it is out of scope or, for a `blocked` one, what blocks it.
 - `instead`: what the agent does when asked for it.
 
 ### 5. Choose the happy paths
 
-One for each important thing the person delegates. Between three and five.
+One for each important thing the person delegates, usually three to five (`METHOD.md` §4.3 "The scenarios").
 
 - Each action of level `ask` or `notify` appears in at least one.
 - `auto` actions that change nothing go in `queries`, one line each. A query's action must be `auto`.
-- Each scenario starts with a literal request from the person and closes with `done`: what they see that tells them it worked.
+- Each use case starts with a literal request from the person and closes with `done`: what they see that tells them it worked.
 - Happy paths only. Everything that leaves the path goes in `whatifs`.
 - An agent step that performs an action carries `actions` and `level`.
 - Every agent step carries `calls`: the tools it calls in that step, or `[]` if it only writes or shows something. It is shown in small print under the row.
-- Every agent step carries `shows` and one piece in `chat`.
+- Every agent step carries `shows`. Every step, the person's too, carries one piece in `chat`.
 - A step whose level is `ask` carries a card with `ask: true`, the whole operation, who it affects and at least two buttons, and is followed by a person step.
-- The tool that executes what was confirmed goes in the step after the yes, never in the step that asks. That step carries `calls` and no `actions` or `level`.
+- The tool that executes what was confirmed goes in the step after the yes, never in the step that asks. That step carries `calls` and no `actions` or `level`: its level is the `ask` of the step that asked.
 - One yes per thing. Two different permissions are two cards.
 
 ### 6. Build the "what if…?" cases
@@ -149,6 +149,7 @@ One line per situation, with its `kind`. At minimum:
 - one of each kind: `missing`, `no`, `fails`, `stopped`, `out`, `mistake`
 - one `no` for each `ask` action, naming in `actions` the action it refuses
 - one `out` for each `never` action, naming it in `actions`
+- every action that is not `never` already appears in a use case or in a query (step 5)
 - one for each oddity that showed up while reading the tools (partial results, more than one match, the failure after the yes)
 
 ### 7. Example data
@@ -163,12 +164,12 @@ One line per situation, with its `kind`. At minimum:
 npx agent-scenarios agents/<id>.json
 ```
 
-An optional second argument sets the output path. The command prints ERRORS, WARNINGS, IS EVERYTHING COVERED? and GAPS, exits with code 1 if there are errors, and writes `out/<id>.html` in the current directory, plus `out/<id>-tools.md` when `tools.to_build` is not empty.
+An optional second argument sets the output path. The command prints ERRORS, WARNINGS and GAPS when there are any, and always IS EVERYTHING COVERED? with its four rules. With errors it exits with code 1 and writes nothing. Otherwise it writes `out/<id>.html` in the current directory, plus the spec next to it (`out/<id>-tools.md`) when `tools.to_build` is not empty.
 
 1. Fix every ERROR.
 2. Read each WARNING. Fix it or write down why it stays.
 3. Look at "IS EVERYTHING COVERED?". Anything that says NO gets fixed or moved to `gaps`.
-4. Go through Norman's seven principles (see `METHOD.md`) and write one finding or "no findings" for each. The CLI already covers the mechanical part of feedback, mapping and constraints. These are left to judgement:
+4. Go through Norman's seven principles (`METHOD.md` §7 "Design review") and write one finding or "no findings" for each. The CLI already covers the mechanical part of feedback, mapping and constraints. These are left to judgement:
 
 | Principle | What to look at |
 |---|---|
@@ -177,7 +178,7 @@ An optional second argument sets the output path. The command prints ERRORS, WAR
 | Signifiers | Can you tell what it already did from what it proposes? Could a "done" message be mistaken for a permission card? |
 | Mapping | Does each `ask` card describe one single thing, whole, with who it affects? |
 | Feedback | Is any `shows` vague ("confirmation") when it could say which data it shows? |
-| Constraints | Is each `instructed` really instructed? List them: they are the ones to test on the finished agent |
+| Constraints | Is each `blocked` really blocked by the tools, and each `instructed` really only an instruction? List the instructed ones: they are the ones to test on the finished agent |
 | Design for error | Is there a believable "what if it looks like a mistake?" for the most expensive action? Does `undo` tell the truth according to the tools? |
 
 5. Only then, show the user: the decisions made, the Norman findings, what could not be verified and the open questions. Then the page.

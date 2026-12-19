@@ -11,7 +11,8 @@ It is meant for the conversation that usually happens too late: sitting down wit
 ## Quick start
 
 ```bash
-npx agent-scenarios examples/wallet.json
+npm install agent-scenarios
+npx agent-scenarios node_modules/agent-scenarios/examples/wallet.json
 # → out/wallet.html and out/wallet-tools.md
 ```
 
@@ -19,10 +20,10 @@ To start your own, copy [`examples/wallet.json`](examples/wallet.json), edit it,
 
 ```bash
 npx agent-scenarios agents/my-agent.json            # writes out/my-agent.html
-npx agent-scenarios agents/my-agent.json site/a.html
+npx agent-scenarios agents/my-agent.json site/a.html # writes site/a.html
 ```
 
-The command prints what it found and exits with status 1 if there are errors:
+The command prints what it found. With errors it writes nothing and exits with status 1:
 
 ```
 ERRORS (1): nothing is built until they are fixed
@@ -30,9 +31,19 @@ ERRORS (1): nothing is built until they are fixed
 
 IS EVERYTHING COVERED?
   yes  Every action appears in a scenario or in a query
+       Yes: all four
   NO   Every action that asks permission has its “what if they say no?”
+       No. Without its “no”: Send money to a contact (4)
+  NO   There is a “what if…?” of each kind
+       No. Missing: the no
+  yes  Every “never” has its “what if…?”
+       Yes: all three
+
+GAPS (4): known to be missing or not verified. They are not on the page
   ...
 ```
+
+WARNINGS are listed the same way when there are any.
 
 ## The idea
 
@@ -47,11 +58,11 @@ Three things go in the file.
 | `ask` | Shows what it will do and waits for a yes |
 | `never` | Does not do it, and says what it offers instead |
 
-Every `never` says whether it is `blocked` (the agent has no tool for it) or only `instructed` (the tool exists and the agent was told not to). The instructed ones are the ones you have to test.
+Every `never` says whether it is `blocked` (no tool can do it: there is no such tool, or the tool does not accept that input) or only `instructed` (a tool would do it and the agent was told not to). The instructed ones are the ones you have to test.
 
-**Use cases.** Happy paths only, three to five, written as a conversation. Every agent step says which tools it calls and what the person sees. Every use case ends with how the person knows it worked.
+**Use cases.** Happy paths only, one for each important thing the person delegates (usually three to five; the example has two), written as a conversation. The JSON key is `scenarios`, and the method and the command's messages say "scenario" for the same thing. Every agent step says which tools it calls and what the person sees. Every use case ends with how the person knows it worked.
 
-**What ifs.** Everything that leaves the happy path, one line each: a fact is missing, the person says no, something fails, something outside stops it, the request is out of scope, the request looks like a mistake.
+**What ifs.** Everything that leaves the happy path, one line each, of six kinds: a fact is missing, the person says no, something fails, something outside stops it, the request is out of scope, the request looks like a mistake.
 
 The full method is in [METHOD.md](METHOD.md).
 
@@ -62,19 +73,22 @@ Errors stop the build. Among them:
 - a tool that is not in the inventory you declared (no invented tools)
 - an agent step with nothing for the person to see, or without its list of tool calls
 - a step that asks permission without a card showing the yes and the no, or not followed by the person's answer
-- a `never` without its reason and what the agent does instead
+- a `never` without whether it is `blocked` or `instructed`, its reason and what the agent does instead
+- a one-turn query whose action is not `auto`
 - a use case without "how the person knows it worked"
 
-Then four coverage rules, printed as "is everything covered?":
+Then four coverage rules, printed under `IS EVERYTHING COVERED?`. A rule that fails prints `NO` and does not stop the build:
 
-1. every action appears in a use case or a query
-2. every action that asks permission has its "what if they say no?"
-3. there is a what-if of each kind
-4. every `never` has its what-if
+1. every action that is not `never` appears in a use case or in a one-turn query
+2. every `ask` action has its "what if they say no?": a what-if of kind `no` that names it
+3. there is at least one what-if of each of the six kinds (`missing`, `no`, `fails`, `stopped`, `out`, `mistake`)
+4. every `never` action has its what-if: one of kind `out` that names it
+
+What you list under `gaps` is printed too, and stays off the page.
 
 ## Designing an agent that does not exist yet
 
-List the tools under `tools.to_build`, each with what it does, takes, returns and its errors. They show on the page with an asterisk, and the command also writes `out/<id>-tools.md`: a specification of every tool, ready to implement.
+List the tools under `tools.to_build`, each with what it does, takes, returns and its errors. They show on the page with an asterisk, and the command also writes `out/<id>-tools.md`, next to the page: a specification of every tool, ready to implement.
 
 Working this way, what you already wrote decides the tool design. An `ask` action becomes two tools, one that prepares and returns a preview and one that executes it. What each step shows becomes the fields a tool must return. Each what-if becomes an error in a tool's contract.
 

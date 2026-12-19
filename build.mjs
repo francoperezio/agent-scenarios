@@ -256,11 +256,12 @@ export function spec(a) {
 
 const here = dirname(fileURLToPath(import.meta.url));
 // realpath: when installed from npm, argv[1] is a symlink in node_modules/.bin
-if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+const isMain = () => { try { return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url); } catch { return false; } };
+if (isMain()) {
   const [input, target] = process.argv.slice(2);
   if (!input || input.startsWith('-')) {
     console.log('usage: agent-scenarios <agent.json> [out.html]\n\nReviews the data file and writes out/<id>.html, plus out/<id>-tools.md when there are tools to build.\nSchema and method: ' + here);
-    process.exit(input ? 0 : 2);
+    process.exit(input === '--help' || input === '-h' ? 0 : 2);
   }
   const a = JSON.parse(readFileSync(input, 'utf8'));
   const { errors, warnings, coverage, data } = review(a);
