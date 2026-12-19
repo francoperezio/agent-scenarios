@@ -2,6 +2,12 @@
 
 Present an AI agent through scenarios, before or after you build it.
 
+```bash
+npx skills add francoperezio/agent-scenarios
+```
+
+That installs the skill for Claude Code and other agents that support skills. Then tell your agent what you are building ("I need to build an MCP that…") and it walks you through it with questions.
+
 You write one JSON file that says what the agent can do, how much it may do on its own, and how its main conversations go. `agent-scenarios` reviews that file and turns it into a single self-contained HTML page you walk through with the arrow keys: the list of actions with their permission levels, each use case step by step next to a chat mock-up, and a table of "what if…?" cases.
 
 It is meant for the conversation that usually happens too late: sitting down with whoever will delegate work to the agent and agreeing on what it does alone, what it asks before doing, and what it never does.
