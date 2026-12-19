@@ -3,12 +3,37 @@
   "version": "0.1.0",
   "description": "Present an AI agent through scenarios before you build it: one JSON file in, one self-contained HTML walkthrough out, with the tools, their permission levels, the use cases and the what-ifs.",
   "type": "module",
-  "bin": { "agent-scenarios": "build.mjs" },
+  "bin": {
+    "agent-scenarios": "build.mjs"
+  },
   "exports": "./build.mjs",
-  "files": ["build.mjs", "template.html", "METHOD.md", "skill", "examples"],
-  "scripts": { "test": "node test.mjs" },
-  "engines": { "node": ">=18" },
-  "keywords": ["ai-agents", "mcp", "agent-design", "human-in-the-loop", "permissions", "scenarios", "claude-code", "skill"],
+  "files": [
+    "build.mjs",
+    "template.html",
+    "METHOD.md",
+    "skill",
+    "examples"
+  ],
+  "scripts": {
+    "test": "node test.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "ai-agents",
+    "mcp",
+    "agent-design",
+    "human-in-the-loop",
+    "permissions",
+    "scenarios",
+    "claude-code",
+    "skill"
+  ],
   "author": "Franco Pérez",
-  "license": "MIT"
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/francoperezio/agent-scenarios.git"
+  }
 }
