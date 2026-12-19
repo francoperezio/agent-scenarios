@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Builds the presentation of an agent from its data file.
 //   agent-scenarios agents/wallet.json            → out/wallet.html
-// It reviews the file (the rules in METHOD.md), computes what can be derived (numbers, counts, the
+// It reviews the file (the rules in skills/agent-scenarios/METHOD.md), computes what can be derived (numbers, counts, the
 // small print, "is everything covered?") and embeds the result in template.html.
-// The data file schema is documented in skill/agent-scenarios/SKILL.md.
+// The data file schema is documented in skills/agent-scenarios/SKILL.md.
 import { readFileSync, writeFileSync, mkdirSync, realpathSync, copyFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -264,8 +264,7 @@ if (isMain()) {
     // Copies the skill, with the method and the example next to it, where Claude Code looks for skills.
     const to = join(target === '--project' ? '.claude' : join(homedir(), '.claude'), 'skills', 'agent-scenarios');
     mkdirSync(join(to, 'examples'), { recursive: true });
-    for (const [from, name] of [['skill/agent-scenarios/SKILL.md', 'SKILL.md'], ['METHOD.md', 'METHOD.md'], ['examples/wallet.json', 'examples/wallet.json']])
-      copyFileSync(join(here, from), join(to, name));
+    for (const name of ['SKILL.md', 'METHOD.md', 'examples/wallet.json']) copyFileSync(join(here, 'skills', 'agent-scenarios', name), join(to, name));
     console.log(`Skill installed in ${to}\nOpen a new Claude Code session and type: /agent-scenarios`);
     process.exit(0);
   }

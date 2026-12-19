@@ -12,11 +12,11 @@ It is meant for the conversation that usually happens too late: sitting down wit
 
 ```bash
 npm install agent-scenarios
-npx agent-scenarios node_modules/agent-scenarios/examples/wallet.json
+npx agent-scenarios node_modules/agent-scenarios/skills/agent-scenarios/examples/wallet.json
 # → out/wallet.html and out/wallet-tools.md
 ```
 
-To start your own, copy [`examples/wallet.json`](examples/wallet.json), edit it, and run the command on your file. Requires Node 18 or later. No dependencies.
+To start your own, copy [`examples/wallet.json`](skills/agent-scenarios/examples/wallet.json), edit it, and run the command on your file. Requires Node 18 or later. No dependencies.
 
 ```bash
 npx agent-scenarios agents/my-agent.json            # writes out/my-agent.html
@@ -64,7 +64,7 @@ Every `never` says whether it is `blocked` (no tool can do it: there is no such 
 
 **What ifs.** Everything that leaves the happy path, one line each, of six kinds: a fact is missing, the person says no, something fails, something outside stops it, the request is out of scope, the request looks like a mistake.
 
-The full method is in [METHOD.md](METHOD.md).
+The full method is in [METHOD.md](skills/agent-scenarios/METHOD.md).
 
 ## What the review checks
 
@@ -94,11 +94,14 @@ Working this way, what you already wrote decides the tool design. An `ask` actio
 
 ## Drafting the file with an AI coding agent
 
-`skill/agent-scenarios/SKILL.md` is a skill for Claude Code that drafts the data file in conversation with you: it reads the tool descriptions of an MCP server (or starts from your description of an agent to build), groups tools into actions, proposes levels, writes the use cases and what-ifs, runs the review, and only then shows you the page.
+`skills/agent-scenarios/SKILL.md` is a skill for Claude Code that drafts the data file in conversation with you: it reads the tool descriptions of an MCP server (or starts from your description of an agent to build), groups tools into actions, proposes levels, writes the use cases and what-ifs, runs the review, and only then shows you the page.
 
 ```bash
 npx agent-scenarios install            # for you, in ~/.claude/skills
 npx agent-scenarios install --project  # for this project, in ./.claude/skills
+
+# or with the generic skills installer, for any agent that supports skills
+npx skills add francoperezio/agent-scenarios
 ```
 
 Then, in Claude Code: `/agent-scenarios the MCP I have connected for X`, or "I need to build an MCP that…".

@@ -7,7 +7,7 @@ description: Builds a scenario-based presentation of an agent (tool list with pe
 
 The method is in `METHOD.md`. This skill applies it. The page and the method's prose say "use case" and "scenario" for the same thing: this document says use case, and the JSON key and the CLI's messages say `scenarios`.
 
-Files in the package. When the skill was installed with `npx agent-scenarios install`, `METHOD.md` and `examples/wallet.json` are next to this file. `build.mjs` and `template.html` are never opened directly: the CLI is run with `npx agent-scenarios`. Inside a clone of the repo, all four are at the package root, two folders above this file:
+Files. `METHOD.md` and `examples/wallet.json` are in the same folder as this file. `build.mjs` and `template.html` are never opened directly: the CLI is run with `npx agent-scenarios`.
 
 | File | What it is |
 |---|---|

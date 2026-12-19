@@ -10,9 +10,7 @@
   "files": [
     "build.mjs",
     "template.html",
-    "METHOD.md",
-    "skill",
-    "examples"
+    "skills"
   ],
   "scripts": {
     "test": "node test.mjs"

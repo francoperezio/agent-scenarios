@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { review, words, page, spec } from './build.mjs';
 
-const wallet = JSON.parse(readFileSync(new URL('./examples/wallet.json', import.meta.url), 'utf8'));
+const wallet = JSON.parse(readFileSync(new URL('./skills/agent-scenarios/examples/wallet.json', import.meta.url), 'utf8'));
 const template = readFileSync(new URL('./template.html', import.meta.url), 'utf8');
 const has = (xs, bit) => assert.ok(xs.some(x => x.includes(bit)), `expected "${bit}" in:\n${xs.join('\n') || '(nothing)'}`);
 const broken = change => { const a = structuredClone(wallet); change(a); return review(a); };
