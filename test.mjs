@@ -49,4 +49,14 @@ assert.ok(!html.includes('{{') && !html.includes('/*DATA*/null'));
 assert.equal(html.split('</script>').length, 2);
 assert.ok(spec(wallet).includes('## send_transfer') && spec(wallet).includes('**Serves:** Send money to a contact (ask)'));
 
+// install copies the skill with the method and the example next to it
+{
+  const { execFileSync } = await import('node:child_process');
+  const { mkdtempSync, existsSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const home = mkdtempSync(tmpdir() + '/as-');
+  execFileSync(process.execPath, [new URL('./build.mjs', import.meta.url).pathname, 'install'], { env: { ...process.env, HOME: home } });
+  for (const f of ['SKILL.md', 'METHOD.md', 'examples/wallet.json']) assert.ok(existsSync(`${home}/.claude/skills/agent-scenarios/${f}`), f);
+}
+
 console.log('test.mjs: all good');

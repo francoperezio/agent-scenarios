@@ -4,7 +4,8 @@
 // It reviews the file (the rules in METHOD.md), computes what can be derived (numbers, counts, the
 // small print, "is everything covered?") and embeds the result in template.html.
 // The data file schema is documented in skill/agent-scenarios/SKILL.md.
-import { readFileSync, writeFileSync, mkdirSync, realpathSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, realpathSync, copyFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -259,8 +260,17 @@ const here = dirname(fileURLToPath(import.meta.url));
 const isMain = () => { try { return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url); } catch { return false; } };
 if (isMain()) {
   const [input, target] = process.argv.slice(2);
+  if (input === 'install') {
+    // Copies the skill, with the method and the example next to it, where Claude Code looks for skills.
+    const to = join(target === '--project' ? '.claude' : join(homedir(), '.claude'), 'skills', 'agent-scenarios');
+    mkdirSync(join(to, 'examples'), { recursive: true });
+    for (const [from, name] of [['skill/agent-scenarios/SKILL.md', 'SKILL.md'], ['METHOD.md', 'METHOD.md'], ['examples/wallet.json', 'examples/wallet.json']])
+      copyFileSync(join(here, from), join(to, name));
+    console.log(`Skill installed in ${to}\nOpen a new Claude Code session and type: /agent-scenarios`);
+    process.exit(0);
+  }
   if (!input || input.startsWith('-')) {
-    console.log('usage: agent-scenarios <agent.json> [out.html]\n\nReviews the data file and writes out/<id>.html, plus out/<id>-tools.md when there are tools to build.\nSchema and method: ' + here);
+    console.log('usage: agent-scenarios <agent.json> [out.html]\n       agent-scenarios install [--project]\n\nReviews the data file and writes out/<id>.html, plus out/<id>-tools.md when there are tools to build.\n"install" copies the Claude Code skill to ~/.claude/skills (or ./.claude/skills with --project).\nSchema and method: ' + here);
     process.exit(input === '--help' || input === '-h' ? 0 : 2);
   }
   const a = JSON.parse(readFileSync(input, 'utf8'));

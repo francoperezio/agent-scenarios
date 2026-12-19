@@ -1,6 +1,6 @@
 {
   "name": "agent-scenarios",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Present an AI agent through scenarios before you build it: one JSON file in, one self-contained HTML walkthrough out, with the tools, their permission levels, the use cases and the what-ifs.",
   "type": "module",
   "bin": {

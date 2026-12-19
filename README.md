@@ -97,8 +97,8 @@ Working this way, what you already wrote decides the tool design. An `ask` actio
 `skill/agent-scenarios/SKILL.md` is a skill for Claude Code that drafts the data file in conversation with you: it reads the tool descriptions of an MCP server (or starts from your description of an agent to build), groups tools into actions, proposes levels, writes the use cases and what-ifs, runs the review, and only then shows you the page.
 
 ```bash
-npm install -g agent-scenarios
-ln -s "$(npm root -g)/agent-scenarios/skill/agent-scenarios" ~/.claude/skills/agent-scenarios
+npx agent-scenarios install            # for you, in ~/.claude/skills
+npx agent-scenarios install --project  # for this project, in ./.claude/skills
 ```
 
 Then, in Claude Code: `/agent-scenarios the MCP I have connected for X`, or "I need to build an MCP that…".
